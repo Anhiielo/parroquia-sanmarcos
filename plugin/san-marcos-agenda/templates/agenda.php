@@ -1,0 +1,50 @@
+<?php
+
+namespace SanMarcos\Agenda;
+
+defined('ABSPATH') || exit;
+?>
+<section class="sm-agenda" aria-labelledby="<?php echo esc_attr($id); ?>-titulo"
+         data-actividades="<?php echo esc_url($rutas['actividades']); ?>">
+    <header class="sm-agenda__heading">
+        <h2 id="<?php echo esc_attr($id); ?>-titulo">Calendario de actividades</h2>
+        <p>Consulta las actividades de la parroquia.</p>
+    </header>
+    <noscript><p>Activa JavaScript en tu navegador para consultar las actividades.</p></noscript>
+    <div class="sm-agenda__layout" data-panel hidden>
+        <section class="sm-agenda__card" aria-labelledby="<?php echo esc_attr($id); ?>-actividades">
+            <div class="sm-agenda__card-heading">
+                <h3 id="<?php echo esc_attr($id); ?>-actividades">Actividades parroquiales</h3>
+                <div class="sm-agenda__switch" aria-label="Vista de actividades" role="group">
+                    <button type="button" data-vista="mes" aria-pressed="true">Mes</button>
+                    <button type="button" data-vista="lista" aria-pressed="false">Lista</button>
+                </div>
+            </div>
+            <div class="sm-agenda__controls">
+                <div class="sm-agenda__month" role="group" aria-label="Cambiar mes">
+                    <button type="button" data-mes="-1" aria-label="Mes anterior">&#8249;</button>
+                    <strong data-mes-titulo aria-live="polite"></strong>
+                    <button type="button" data-mes="1" aria-label="Mes siguiente">&#8250;</button>
+                </div>
+                <label class="sm-agenda__filter"><span>Tipo de actividad</span>
+                    <select data-filtro>
+                        <option value="todos">Todas las actividades</option>
+                        <?php foreach (tipos_actividad() as $clave => $nombre) : ?>
+                            <option value="<?php echo esc_attr($clave); ?>"><?php echo esc_html($nombre); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            </div>
+            <div data-calendario></div>
+            <div class="sm-agenda__details">
+                <div class="sm-agenda__details-heading" data-detalle hidden>
+                    <h4 data-dia-titulo></h4>
+                    <button type="button" data-ver-todos>Ver todo el mes</button>
+                </div>
+                <p class="sm-agenda__feedback" data-actividades-estado role="status" aria-atomic="true"></p>
+                <button class="sm-agenda__alternate" type="button" data-reintentar-actividades hidden>Reintentar</button>
+                <ul class="sm-agenda__events" data-lista></ul>
+            </div>
+        </section>
+    </div>
+</section>
