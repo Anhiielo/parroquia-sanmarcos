@@ -5,12 +5,14 @@ namespace SanMarcos\Agenda;
 defined('ABSPATH') || exit;
 ?>
 <section class="sm-agenda" aria-labelledby="<?php echo esc_attr($id); ?>-titulo"
-         data-actividades="<?php echo esc_url($rutas['actividades']); ?>">
+         data-actividades="<?php echo esc_url($rutas['actividades']); ?>"
+         data-turnos="<?php echo esc_url($rutas['turnos']); ?>"
+         data-reservas="<?php echo esc_url($rutas['reservas']); ?>">
     <header class="sm-agenda__heading">
-        <h2 id="<?php echo esc_attr($id); ?>-titulo">Calendario de actividades</h2>
-        <p>Consulta las actividades de la parroquia.</p>
+        <h2 id="<?php echo esc_attr($id); ?>-titulo">Calendario y reservas</h2>
+        <p>Consulta las actividades de la parroquia o elige un horario para solicitar una misa.</p>
     </header>
-    <noscript><p>Activa JavaScript en tu navegador para consultar las actividades.</p></noscript>
+    <noscript><p>Activa JavaScript en tu navegador para consultar las actividades y solicitar una reserva.</p></noscript>
     <div class="sm-agenda__layout" data-panel hidden>
         <section class="sm-agenda__card" aria-labelledby="<?php echo esc_attr($id); ?>-actividades">
             <div class="sm-agenda__card-heading">
@@ -45,6 +47,36 @@ defined('ABSPATH') || exit;
                 <button class="sm-agenda__alternate" type="button" data-reintentar-actividades hidden>Reintentar</button>
                 <ul class="sm-agenda__events" data-lista></ul>
             </div>
+        </section>
+        <section class="sm-agenda__card sm-agenda__booking" aria-labelledby="<?php echo esc_attr($id); ?>-reservar">
+            <div class="sm-agenda__booking-heading">
+                <h3 id="<?php echo esc_attr($id); ?>-reservar">Solicita una reserva</h3>
+                <p>Elige un turno. Secretaría se pondrá en contacto contigo para confirmarlo.</p>
+            </div>
+            <form data-formulario>
+                <fieldset>
+                    <legend class="sm-agenda__sr">Datos de la reserva</legend>
+                    <label>Tipo de reserva
+                        <select name="tipo" required>
+                            <option value="">Selecciona el tipo</option>
+                            <?php foreach (tipos_reserva() as $clave => $nombre) : ?>
+                                <option value="<?php echo esc_attr($clave); ?>"><?php echo esc_html($nombre); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label>Fecha <select name="fecha" required disabled><option value="">Selecciona el tipo primero</option></select></label>
+                    <label>Horario <select name="turno_id" required disabled><option value="">Selecciona una fecha primero</option></select></label>
+                    <p class="sm-agenda__slot-note" data-turno-lugar hidden></p>
+                    <button class="sm-agenda__alternate" type="button" data-reintentar-turnos hidden>Actualizar horarios</button>
+                    <label>Tu nombre <input name="nombre" autocomplete="name" maxlength="100" required></label>
+                    <label>Teléfono o correo <input name="contacto" maxlength="150" required></label>
+                    <div hidden><label>Sitio web <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
+                    <p class="sm-agenda__fineprint">Secretaría usará tu contacto para coordinar esta reserva. Tus datos son privados.</p>
+                    <button class="sm-agenda__submit" type="submit" data-enviar disabled>Enviar solicitud</button>
+                </fieldset>
+            </form>
+            <p class="sm-agenda__feedback" data-reserva-estado role="status" aria-atomic="true"></p>
+            <div class="sm-agenda__receipt" data-constancia tabindex="-1" hidden></div>
         </section>
     </div>
 </section>

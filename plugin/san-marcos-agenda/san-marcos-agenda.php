@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Agenda Parroquial San Marcos
- * Description: Calendario público de actividades con gestión desde WordPress.
- * Version: 0.1.0
+ * Description: Calendario público y reservas de misas con gestión desde WordPress.
+ * Version: 1.0.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  */
@@ -11,8 +11,8 @@ namespace SanMarcos\Agenda;
 
 defined('ABSPATH') || exit;
 
-const VERSION = '0.1.0';
-const DB_VERSION = '0.1';
+const VERSION = '1.0.0';
+const DB_VERSION = '1';
 const CAPABILITY = 'gestionar_agenda_san_marcos';
 const REST_NAMESPACE = 'san-marcos-agenda/v1';
 

@@ -16,10 +16,15 @@
     return node;
   };
 
-  async function request(endpoint, params = {}) {
+  async function request(endpoint, params = {}, payload) {
     const url = new URL(endpoint, document.baseURI);
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     const options = { cache: 'no-store', headers: { Accept: 'application/json' } };
+    if (payload) {
+      options.method = 'POST';
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(payload);
+    }
     const response = await fetch(url, options);
     const data = await response.json();
     if (!response.ok) {
@@ -178,8 +183,108 @@
     loadMonth();
   }
 
+  function showBooking(root) {
+    const form = root.querySelector('[data-formulario]');
+    const fieldset = form.querySelector('fieldset');
+    const type = form.elements.tipo;
+    const date = form.elements.fecha;
+    const slot = form.elements.turno_id;
+    const location = root.querySelector('[data-turno-lugar]');
+    const status = root.querySelector('[data-reserva-estado]');
+    const receipt = root.querySelector('[data-constancia]');
+    const retry = root.querySelector('[data-reintentar-turnos]');
+    const submit = root.querySelector('[data-enviar]');
+    let slots = [];
+    let requestId = 0;
+    let submission = '';
+
+    function setOptions(select, placeholder, choices = []) {
+      select.replaceChildren(new Option(placeholder, ''), ...choices.map(([value, label]) => new Option(label, value)));
+      select.disabled = choices.length === 0;
+    }
+
+    function showSlot() {
+      const selected = slots.find((entry) => String(entry.id) === slot.value);
+      location.hidden = !selected;
+      location.textContent = selected ? `Lugar: ${selected.lugar}` : '';
+      submit.disabled = !selected;
+    }
+
+    function showTimes() {
+      const times = slots.filter((entry) => entry.inicio.slice(0, 10) === date.value);
+      setOptions(slot, date.value ? 'Selecciona el horario' : 'Selecciona una fecha primero', times.map((entry) => [entry.id, timeRange(entry)]));
+      showSlot();
+    }
+
+    async function loadSlots(keepStatus = false) {
+      const id = ++requestId;
+      const bookingType = type.value;
+      slots = [];
+      retry.hidden = true;
+      setOptions(date, bookingType ? 'Buscando fechas…' : 'Selecciona el tipo primero');
+      showTimes();
+      if (!keepStatus) status.textContent = '';
+      if (!bookingType) return;
+      try {
+        const result = await request(root.dataset.turnos, { tipo: bookingType });
+        if (id !== requestId) return;
+        if (!Array.isArray(result.turnos)) throw new Error('Respuesta de horarios inválida.');
+        slots = result.turnos;
+        const dates = [...new Set(slots.map((entry) => entry.inicio.slice(0, 10)))];
+        setOptions(date, dates.length ? 'Selecciona la fecha' : 'Sin fechas disponibles', dates.map((key) => [key, dateFormat.format(asDate(key))]));
+        if (!dates.length && !keepStatus) status.textContent = 'Por ahora no hay turnos disponibles para este tipo de reserva.';
+        retry.hidden = dates.length > 0;
+      } catch {
+        if (id !== requestId) return;
+        setOptions(date, 'No se pudieron cargar las fechas');
+        status.textContent = 'Los horarios no se pudieron cargar. Inténtalo de nuevo.';
+        retry.hidden = false;
+      }
+    }
+
+    type.addEventListener('change', () => loadSlots());
+    date.addEventListener('change', showTimes);
+    slot.addEventListener('change', showSlot);
+    form.addEventListener('input', () => { submission = ''; });
+    retry.addEventListener('click', () => loadSlots());
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const payload = Object.fromEntries(new FormData(form));
+      submission ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      payload.solicitud = submission;
+      fieldset.disabled = true;
+      receipt.hidden = true;
+      status.textContent = 'Enviando tu solicitud…';
+      try {
+        const { reserva } = await request(root.dataset.reservas, {}, payload);
+        const typeName = type.selectedOptions[0].text;
+        const heading = { pendiente: 'Solicitud recibida', confirmada: 'Reserva confirmada', cancelada: 'Reserva cancelada' }[reserva.estado];
+        const note = reserva.estado === 'pendiente' ? 'Pendiente de confirmación por Secretaría.' : '';
+        receipt.replaceChildren(
+          newNode('h4', '', heading), newNode('p', '', `${typeName} · ${dateFormat.format(asDate(reserva.inicio))}, ${timeRange(reserva)}`),
+          newNode('p', '', reserva.lugar), newNode('p', 'sm-agenda__receipt-code', `Código: ${reserva.codigo}`), newNode('p', '', note)
+        );
+        form.reset();
+        submission = '';
+        await loadSlots();
+        receipt.hidden = false;
+        receipt.focus();
+      } catch (error) {
+        status.textContent = error.status ? error.message || 'No se pudo enviar la solicitud.' : 'No se pudo verificar el envío. Puedes volver a intentarlo.';
+        if (error.status === 409) {
+          submission = '';
+          await loadSlots(true);
+        }
+      } finally {
+        fieldset.disabled = false;
+      }
+    });
+  }
+
   for (const root of document.querySelectorAll('.sm-agenda[data-actividades]')) {
     showCalendar(root);
+    showBooking(root);
     root.querySelector('[data-panel]').hidden = false;
   }
 })();

@@ -11,6 +11,8 @@ defined('ABSPATH') || exit;
 function registrar_rutas() {
     foreach ([
         '/actividades' => [WP_REST_Server::READABLE, 'api_actividades'],
+        '/turnos' => [WP_REST_Server::READABLE, 'api_turnos'],
+        '/reservas' => [WP_REST_Server::CREATABLE, 'api_reservar'],
     ] as $ruta => [$metodo, $funcion]) {
         register_rest_route(REST_NAMESPACE, $ruta, [
             'methods' => $metodo,
@@ -56,6 +58,46 @@ function api_actividades($peticion) {
     });
 }
 
+function api_turnos($peticion) {
+    $tipo = $peticion->get_param('tipo');
+    if (!is_string($tipo) || !isset(tipos_reserva()[$tipo])) {
+        return error_agenda('tipo_invalido', 'Elige un tipo de reserva válido.');
+    }
+    return leer_agenda(function () use ($tipo) {
+        return respuesta_publica(['turnos' => array_map(__NAMESPACE__ . '\\para_navegador', turnos_disponibles($tipo))]);
+    });
+}
+
+function api_reservar($peticion) {
+    $datos = $peticion->get_json_params();
+    $tipo = $datos['tipo'] ?? '';
+    $turno = filter_var($datos['turno_id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $nombre = texto($datos['nombre'] ?? '', 100);
+    $contacto = texto($datos['contacto'] ?? '', 150);
+    $solicitud = $datos['solicitud'] ?? '';
+    if (!empty($datos['sitio']) || !is_string($tipo) || !isset(tipos_reserva()[$tipo]) || !$turno || !is_string($solicitud) || !preg_match('/\A[a-f0-9]{32}\z/', $solicitud)) {
+        return error_agenda('reserva_invalida', 'Revisa el tipo de reserva y el horario seleccionado.');
+    }
+    if (!$nombre || !$contacto) {
+        return error_agenda('contacto_incompleto', 'Escribe tu nombre y un medio de contacto.');
+    }
+    $digitos = preg_replace('/\D/', '', $contacto);
+    $telefono = preg_match('/\A\+?[\d ().-]+\z/', $contacto) && strlen($digitos) >= 7 && strlen($digitos) <= 15;
+    if (!$telefono && !is_email($contacto)) {
+        return error_agenda('contacto_invalido', 'Escribe un número de teléfono o un correo válido.');
+    }
+    $resultado = registrar_reserva([
+        'turno_id' => $turno, 'tipo' => $tipo, 'nombre' => $nombre,
+        'contacto' => $contacto, 'solicitud' => $solicitud,
+    ]);
+    if (is_wp_error($resultado)) {
+        return $resultado;
+    }
+    return respuesta_publica(['reserva' => para_navegador(array_intersect_key($resultado, array_flip([
+        'codigo', 'estado', 'tipo', 'inicio', 'fin', 'lugar',
+    ])))], 201);
+}
+
 function mostrar_agenda() {
     $base = plugins_url('assets/', dirname(__DIR__) . '/san-marcos-agenda.php');
     // Elementor puede procesar un shortcode después de que WordPress imprima la cabecera.
@@ -63,7 +105,7 @@ function mostrar_agenda() {
     wp_enqueue_script('san-marcos-agenda', $base . 'agenda.js', [], VERSION, true);
     $id = wp_unique_id('san-marcos-agenda-');
     $rutas = [];
-    foreach (['actividades'] as $ruta) {
+    foreach (['actividades', 'turnos', 'reservas'] as $ruta) {
         $rutas[$ruta] = rest_url(REST_NAMESPACE . '/' . $ruta);
     }
     ob_start();
