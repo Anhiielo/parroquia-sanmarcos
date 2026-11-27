@@ -1,0 +1,13 @@
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.sql
+*.zip
+wp-config.php
+hts-cache/
+*backup*/
+*respaldo*/
+node_modules/
+__pycache__/
