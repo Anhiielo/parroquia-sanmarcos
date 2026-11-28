@@ -141,6 +141,8 @@ var to_top_options = {"scroll_offset":"100","icon_opacity":"90","style":"generic
 <link rel="icon" href="../wp-content/uploads/2020/06/cropped-favicon-psm-192x192.png" sizes="192x192" />
 <link rel="apple-touch-icon" href="../wp-content/uploads/2020/06/cropped-favicon-psm-180x180.png" />
 <meta name="msapplication-TileImage" content="../wp-content/uploads/2020/06/cropped-favicon-psm-270x270.png" />
+<link rel="stylesheet" href="agenda.css">
+<script src="agenda.js" defer></script>
 </head>
 
 <body itemtype='https://schema.org/WebPage' itemscope='itemscope' class="wp-singular page-template-default page page-id-2742 wp-embed-responsive wp-theme-astra ehf-header ehf-template-astra ehf-stylesheet-astra ast-desktop ast-page-builder-template ast-no-sidebar astra-4.14.3 ast-header-custom-item-inside group-blog ast-single-post ast-inherit-site-logo-transparent elementor-default elementor-kit-478 elementor-page elementor-page-2742">
@@ -441,6 +443,84 @@ Sé parte de nuestas actividades y acompáñanos en los eventos y programas de f
 		
 	
 	
+<div id="calendario-y-reservas"><section class="sm-agenda" aria-labelledby="calendario-y-reservas-titulo"
+         data-actividades="/_agenda/api/actividades"
+         data-turnos="/_agenda/api/turnos"
+         data-reservas="/_agenda/api/reservas">
+    <header class="sm-agenda__heading">
+        <h2 id="calendario-y-reservas-titulo">Calendario y reservas</h2>
+        <p>Consulta las actividades de la parroquia o elige un horario para solicitar una misa.</p>
+    </header>
+    <noscript><p>Activa JavaScript en tu navegador para consultar las actividades y solicitar una reserva.</p></noscript>
+    <div class="sm-agenda__layout" data-panel hidden>
+        <section class="sm-agenda__card" aria-labelledby="calendario-y-reservas-actividades">
+            <div class="sm-agenda__card-heading">
+                <h3 id="calendario-y-reservas-actividades">Actividades parroquiales</h3>
+                <div class="sm-agenda__switch" aria-label="Vista de actividades" role="group">
+                    <button type="button" data-vista="mes" aria-pressed="true">Mes</button>
+                    <button type="button" data-vista="lista" aria-pressed="false">Lista</button>
+                </div>
+            </div>
+            <div class="sm-agenda__controls">
+                <div class="sm-agenda__month" role="group" aria-label="Cambiar mes">
+                    <button type="button" data-mes="-1" aria-label="Mes anterior">&#8249;</button>
+                    <strong data-mes-titulo aria-live="polite"></strong>
+                    <button type="button" data-mes="1" aria-label="Mes siguiente">&#8250;</button>
+                </div>
+                <label class="sm-agenda__filter"><span>Tipo de actividad</span>
+                    <select data-filtro>
+                        <option value="todos">Todas las actividades</option>
+                                                    <option value="misa">Misa</option>
+                                                    <option value="reunion">Reunión</option>
+                                                    <option value="taller">Taller</option>
+                                                    <option value="campana">Campaña de acopio o donación</option>
+                                                    <option value="otra">Otra actividad</option>
+                                            </select>
+                </label>
+            </div>
+            <div data-calendario></div>
+            <div class="sm-agenda__details">
+                <div class="sm-agenda__details-heading" data-detalle hidden>
+                    <h4 data-dia-titulo></h4>
+                    <button type="button" data-ver-todos>Ver todo el mes</button>
+                </div>
+                <p class="sm-agenda__feedback" data-actividades-estado role="status" aria-atomic="true"></p>
+                <button class="sm-agenda__alternate" type="button" data-reintentar-actividades hidden>Reintentar</button>
+                <ul class="sm-agenda__events" data-lista></ul>
+            </div>
+        </section>
+        <section class="sm-agenda__card sm-agenda__booking" aria-labelledby="calendario-y-reservas-reservar">
+            <div class="sm-agenda__booking-heading">
+                <h3 id="calendario-y-reservas-reservar">Solicita una reserva</h3>
+                <p>Elige un turno. Secretaría se pondrá en contacto contigo para confirmarlo.</p>
+            </div>
+            <form data-formulario>
+                <fieldset>
+                    <legend class="sm-agenda__sr">Datos de la reserva</legend>
+                    <label>Tipo de reserva
+                        <select name="tipo" required>
+                            <option value="">Selecciona el tipo</option>
+                                                            <option value="individual">Misa individual</option>
+                                                            <option value="grupal">Misa o actividad grupal</option>
+                                                    </select>
+                    </label>
+                    <label>Fecha <select name="fecha" required disabled><option value="">Selecciona el tipo primero</option></select></label>
+                    <label>Horario <select name="turno_id" required disabled><option value="">Selecciona una fecha primero</option></select></label>
+                    <p class="sm-agenda__slot-note" data-turno-lugar hidden></p>
+                    <button class="sm-agenda__alternate" type="button" data-reintentar-turnos hidden>Actualizar horarios</button>
+                    <label>Tu nombre <input name="nombre" autocomplete="name" maxlength="100" required></label>
+                    <label>Teléfono o correo <input name="contacto" maxlength="150" required></label>
+                    <div hidden><label>Sitio web <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
+                    <p class="sm-agenda__fineprint">Secretaría usará tu contacto para coordinar esta reserva. Tus datos son privados.</p>
+                    <button class="sm-agenda__submit" type="submit" data-enviar disabled>Enviar solicitud</button>
+                </fieldset>
+            </form>
+            <p class="sm-agenda__feedback" data-reserva-estado role="status" aria-atomic="true"></p>
+            <div class="sm-agenda__receipt" data-constancia tabindex="-1" hidden></div>
+        </section>
+    </div>
+</section>
+</div>
 </div><!-- .entry-content .clear -->
 
 	
