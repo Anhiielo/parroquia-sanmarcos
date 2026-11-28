@@ -1,0 +1,29 @@
+.sm-demo-acceso {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  width: min(1120px, calc(100% - 36px));
+  margin: 24px auto;
+  padding: 14px clamp(16px, 3vw, 26px);
+  border-left: 4px solid #e5c24d;
+  border-radius: 4px;
+  background: #f2f6fa;
+  color: #20364d;
+}
+
+.sm-demo-acceso strong { font-size: 1.15rem; color: #1b487b; }
+.sm-demo-acceso p { margin: 2px 0 0; }
+.sm-demo-acceso a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background: #1b487b;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.sm-demo-acceso a:hover, .sm-demo-acceso a:focus-visible { background: #15375e; color: #fff; }
+.sm-demo-acceso a:focus-visible { outline: 2px solid #15375e; outline-offset: 3px; }

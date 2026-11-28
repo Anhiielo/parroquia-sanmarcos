@@ -10,6 +10,8 @@ La captura contiene el HTML, los estilos, los scripts y los recursos visuales de
 
 Esta captura sirve para comparar diseño y estructura. El WordPress en funcionamiento tiene su propio servidor de aplicaciones y base de datos.
 
+Para recorrer la portada y probar el calendario dentro de **Agenda Digital**, consulta la [vista local integrada](demo/README.md).
+
 ## Agenda Digital
 
 El plugin está en [`plugin/san-marcos-agenda`](plugin/san-marcos-agenda/LEEME.md). En PowerShell, desde la raíz, puedes generar el instalador con `Compress-Archive -Path .\plugin\san-marcos-agenda -DestinationPath .\san-marcos-agenda.zip`. Actívalo en WordPress y añade el shortcode `[san_marcos_agenda]` al widget Shortcode de Elementor en Agenda Digital.
