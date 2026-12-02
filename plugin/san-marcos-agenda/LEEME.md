@@ -1,13 +1,13 @@
 # Agenda Parroquial San Marcos
 
-La versión 1.1 incorpora **San Marcos Conectado** al mismo shortcode. Incluye atención psicológica, orientación jurídica, acompañamiento pastoral, orientación familiar, necesidades del mes y piezas de difusión con QR.
+El shortcode de **San Marcos Conectado** abre cada servicio por separado. Incluye citas de atención psicológica, orientación jurídica, acompañamiento pastoral y orientación familiar, además del panel de necesidades, el calendario, la reserva de misa y la difusión con QR.
 
 Plugin para publicar actividades y gestionar solicitudes de reserva en el WordPress de la parroquia. Usa la base de datos de WordPress y sus cuentas de usuario. Requiere WordPress 6.2 o posterior, PHP 7.4 o posterior y MySQL o MariaDB con InnoDB.
 
 ## Instalación
 
 1. En WordPress, abre **Plugins → Añadir plugin → Subir plugin**. Selecciona `san-marcos-agenda.zip` y activa **Agenda Parroquial San Marcos**.
-2. Edita **Agenda Digital** con Elementor. Añade un widget **Shortcode** debajo de la galería e introduce `[san_marcos_agenda]`. En el editor de bloques de WordPress también puedes usar el bloque **Shortcode**.
+2. Crea la página **San Marcos Conectado**. Añade el widget **Shortcode** de Elementor o el bloque **Shortcode** de WordPress e introduce `[san_marcos_agenda]`. Si lo usabas en **Agenda Digital**, sustitúyelo por un botón que enlace a la nueva página.
 3. Desde **Agenda parroquial**, crea una actividad y abre un turno de prueba. Revisa el resultado con una ventana privada antes de publicar la sección.
 4. En **Usuarios**, asigna el rol **Secretaría parroquial** a las personas autorizadas. Las cuentas administradoras también tienen acceso al panel.
 

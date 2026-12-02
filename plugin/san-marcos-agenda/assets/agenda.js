@@ -282,16 +282,36 @@
     });
   }
 
-  for (const root of document.querySelectorAll('.sm-agenda[data-actividades]')) {
-    showCalendar(root);
-    showBooking(root);
-    root.querySelector('[data-panel]').hidden = false;
-  }
+  for (const hub of document.querySelectorAll('[data-sm-secciones]')) {
+    const menu = hub.querySelector('[data-sm-menu]');
+    const intro = hub.querySelector('[data-sm-intro]');
+    const detail = hub.querySelector('[data-sm-detalle]');
+    const views = new Map([...detail.querySelectorAll('[data-sm-vista]')].map((view) => [view.id, view]));
+    const ready = new WeakSet();
 
-  for (const root of document.querySelectorAll('[data-conectado]')) {
-    showBooking(root);
-    showNeeds(root);
-    showQr(root);
+    function renderView(isNavigation) {
+      const id = window.location.hash.slice(1);
+      const current = views.get(id);
+      menu.hidden = intro.hidden = Boolean(current);
+      detail.hidden = !current;
+      for (const view of views.values()) view.hidden = view !== current;
+
+      if (current && !ready.has(current)) {
+        if (current.hasAttribute('data-actividades')) showCalendar(current);
+        if (current.hasAttribute('data-reservas')) showBooking(current);
+        if (current.hasAttribute('data-necesidades')) showNeeds(current);
+        if (current.hasAttribute('data-sm-qr')) showQr(current);
+        ready.add(current);
+      }
+      if (current || (isNavigation && id === hub.id)) {
+        const heading = current ? current.querySelector('h3') : hub.querySelector('h2');
+        heading.focus({ preventScroll: true });
+        (current ? detail : hub).scrollIntoView({ block: 'start' });
+      }
+    }
+
+    window.addEventListener('hashchange', () => renderView(true));
+    renderView(false);
   }
 
   async function showNeeds(root) {
@@ -364,7 +384,6 @@
 
     function resetDestination() {
       const page = new URL(window.location.href);
-      page.search = '';
       page.hash = destination.value;
       urlField.value = page.href;
       title.value = titles[destination.value];

@@ -1,6 +1,6 @@
 # Vista local integrada
 
-La vista abre en la portada de la copia parroquial. Debajo de la galería de **Agenda Digital** están el formulario de citas, el panel de necesidades, la difusión con QR y el calendario con reservas de misas. El WordPress local almacena los datos.
+La vista abre en la portada de la copia parroquial. El botón **San Marcos Conectado** lleva a una página con cinco accesos independientes para citas, necesidades, calendario de actividades, reservas de misa y difusión con QR. El WordPress local almacena los datos.
 
 ## Cómo ejecutarla
 
@@ -12,6 +12,6 @@ La vista abre en la portada de la copia parroquial. Debajo de la galería de **A
    php -S 127.0.0.1:8773 demo/router.php
    ```
 
-3. Abre `http://127.0.0.1:8773/`, pulsa **Abrir Agenda Digital** y prueba una cita con datos ficticios. Puedes gestionarla desde **Agenda parroquial** y publicar una lista de muestra desde **Necesidades del mes**. El QR de la simulación usa una dirección local.
+3. Abre `http://127.0.0.1:8773/`, pulsa **San Marcos Conectado** y elige **Solicitar cita** para probar con datos ficticios. Puedes gestionarla desde **Agenda parroquial** y publicar una lista de muestra desde **Necesidades del mes**. El QR de la simulación usa una dirección local.
 
 La vista toma las páginas de `base-httrack`. Para abrir otra copia ya modificada, indica la carpeta que contiene `www.psanmarcos.com` mediante `SAN_MARCOS_BASE` antes de arrancar. Los formularios archivados del sitio oficial se desactivan en esta vista. El formulario nuevo responde desde la instalación local.

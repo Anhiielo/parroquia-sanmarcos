@@ -4,19 +4,10 @@ namespace SanMarcos\Agenda;
 
 defined('ABSPATH') || exit;
 ?>
-<section class="sm-agenda" id="calendario-y-reservas" aria-labelledby="<?php echo esc_attr($id); ?>-titulo"
-         data-actividades="<?php echo esc_url($rutas['actividades']); ?>"
-         data-turnos="<?php echo esc_url($rutas['turnos']); ?>"
-         data-reservas="<?php echo esc_url($rutas['reservas']); ?>">
-    <header class="sm-agenda__heading">
-        <h2 id="<?php echo esc_attr($id); ?>-titulo">Calendario y reservas</h2>
-        <p>Consulta las actividades de la parroquia o elige un horario para solicitar una misa.</p>
-    </header>
-    <noscript><p>Activa JavaScript en tu navegador para consultar las actividades y solicitar una reserva.</p></noscript>
-    <div class="sm-agenda__layout" data-panel hidden>
-        <section class="sm-agenda__card" aria-labelledby="<?php echo esc_attr($id); ?>-actividades">
+        <section class="sm-agenda__card" id="calendario-y-reservas" aria-labelledby="<?php echo esc_attr($id); ?>-actividades" data-sm-vista hidden
+                 data-actividades="<?php echo esc_url($rutas['actividades']); ?>">
             <div class="sm-agenda__card-heading">
-                <h3 id="<?php echo esc_attr($id); ?>-actividades">Actividades parroquiales</h3>
+                <h3 id="<?php echo esc_attr($id); ?>-actividades" tabindex="-1">Calendario de actividades</h3>
                 <div class="sm-agenda__switch" aria-label="Vista de actividades" role="group">
                     <button type="button" data-vista="mes" aria-pressed="true">Mes</button>
                     <button type="button" data-vista="lista" aria-pressed="false">Lista</button>
@@ -48,9 +39,10 @@ defined('ABSPATH') || exit;
                 <ul class="sm-agenda__events" data-lista></ul>
             </div>
         </section>
-        <section class="sm-agenda__card sm-agenda__booking" aria-labelledby="<?php echo esc_attr($id); ?>-reservar">
+        <section class="sm-agenda__card sm-agenda__booking" id="reservar-misa" aria-labelledby="<?php echo esc_attr($id); ?>-reservar" data-sm-vista hidden
+                 data-turnos="<?php echo esc_url($rutas['turnos']); ?>" data-reservas="<?php echo esc_url($rutas['reservas']); ?>">
             <div class="sm-agenda__booking-heading">
-                <h3 id="<?php echo esc_attr($id); ?>-reservar">Solicita una reserva</h3>
+                <h3 id="<?php echo esc_attr($id); ?>-reservar" tabindex="-1">Solicita una misa</h3>
                 <p>Elige un turno. Secretaría se pondrá en contacto contigo para confirmarlo.</p>
             </div>
             <form data-formulario>
@@ -78,5 +70,3 @@ defined('ABSPATH') || exit;
             <p class="sm-agenda__feedback" data-reserva-estado role="status" aria-atomic="true"></p>
             <div class="sm-agenda__receipt" data-constancia tabindex="-1" hidden></div>
         </section>
-    </div>
-</section>

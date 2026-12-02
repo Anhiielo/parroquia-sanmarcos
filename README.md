@@ -4,7 +4,7 @@ Proyecto de Gestión de Proyectos de la Universidad de Lima. Incluye la base vis
 
 ## Base de referencia
 
-`base-httrack/www.psanmarcos.com/index.html` es la portada de la copia parroquial con el acceso **Abrir Agenda Digital**. En `base-httrack/www.psanmarcos.com/agenda-digital/index.html`, debajo de la galería, están **San Marcos Conectado** y **Calendario y reservas**.
+La portada y Agenda Digital tienen un botón **San Marcos Conectado**. Los servicios se abren por separado en `base-httrack/www.psanmarcos.com/san-marcos-conectado/index.html`. Las imágenes ilustrativas de la copia están en `wp-content/uploads/demo-san-marcos`.
 
 La captura contiene el HTML, los estilos, los scripts y los recursos visuales de referencia de WordPress, Astra y Elementor. Se excluyeron los archivos internos de HTTrack, las copias de la API, los datos directos de contacto y de pago, y las imágenes que podían identificar personas. Se conservaron el contenido institucional y recursos como el logo y las fotos del templo.
 
@@ -14,7 +14,7 @@ San Marcos Conectado incorpora las citas de atención, el panel mensual de Pasto
 
 ## Agenda Digital
 
-El plugin está en [`plugin/san-marcos-agenda`](plugin/san-marcos-agenda/LEEME.md). En PowerShell, desde la raíz, puedes generar el instalador con `Compress-Archive -Path .\plugin\san-marcos-agenda -DestinationPath .\san-marcos-agenda.zip`. Actívalo en WordPress y añade el shortcode `[san_marcos_agenda]` al widget Shortcode de Elementor en Agenda Digital.
+El plugin está en [`plugin/san-marcos-agenda`](plugin/san-marcos-agenda/LEEME.md). En PowerShell, desde la raíz, puedes generar el instalador con `Compress-Archive -Path .\plugin\san-marcos-agenda -DestinationPath .\san-marcos-agenda.zip`. Actívalo y coloca `[san_marcos_agenda]` en una página de WordPress dedicada a San Marcos Conectado. Enlázala con un botón desde Agenda Digital.
 
 - `assets/` contiene la interfaz pública, las vistas de mes y lista, los filtros y el formulario de turnos.
 - `includes/publico.php` registra el shortcode y las rutas públicas de WordPress.

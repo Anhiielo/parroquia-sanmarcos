@@ -128,7 +128,6 @@ function mostrar_agenda() {
     }
     ob_start();
     require dirname(__DIR__) . '/templates/conectado.php';
-    require dirname(__DIR__) . '/templates/agenda.php';
     $contenido = ob_get_clean();
     if (did_action('wp_head') && !wp_style_is('san-marcos-conectado', 'done')) {
         ob_start();

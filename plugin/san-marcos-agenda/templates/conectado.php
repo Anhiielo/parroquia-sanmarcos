@@ -5,21 +5,31 @@ namespace SanMarcos\Agenda;
 defined('ABSPATH') || exit;
 
 $opciones = opciones_citas();
+$secciones = [
+    'solicitar-cita' => 'Solicitar cita',
+    'necesidades-del-mes' => 'Necesidades del mes',
+    'calendario-y-reservas' => 'Calendario de actividades',
+    'reservar-misa' => 'Reservar misa',
+    'difusion-qr' => 'Compartir con QR',
+];
 ?>
-<section class="sm-agenda sm-conectado" id="san-marcos-conectado" aria-labelledby="<?php echo esc_attr($id); ?>-conectado"
-         data-conectado data-turnos="<?php echo esc_url($rutas['turnos']); ?>"
-         data-reservas="<?php echo esc_url($rutas['citas']); ?>" data-necesidades="<?php echo esc_url($rutas['necesidades']); ?>">
+<section class="sm-agenda sm-conectado" id="san-marcos-conectado" aria-labelledby="<?php echo esc_attr($id); ?>-conectado" data-sm-secciones>
     <header class="sm-agenda__heading sm-conectado__heading">
-        <h2 id="<?php echo esc_attr($id); ?>-conectado">San Marcos Conectado</h2>
-        <p>Solicita atención gratuita, consulta qué necesita Pastoral Social o revisa las actividades de la parroquia.</p>
-        <nav class="sm-conectado__nav" aria-label="Servicios de San Marcos Conectado">
-            <a href="#solicitar-cita">Solicitar cita</a><a href="#necesidades-del-mes">Necesidades del mes</a><a href="#difusion-qr">Compartir con QR</a><a href="#calendario-y-reservas">Calendario y misas</a>
-        </nav>
+        <h2 id="<?php echo esc_attr($id); ?>-conectado" tabindex="-1">San Marcos Conectado</h2>
+        <p data-sm-intro>Elige el servicio que necesitas.</p>
     </header>
-    <div class="sm-conectado__grid">
-        <section class="sm-agenda__card sm-agenda__booking" id="solicitar-cita" aria-labelledby="<?php echo esc_attr($id); ?>-cita">
+    <noscript><p>Activa JavaScript en tu navegador para abrir los servicios.</p></noscript>
+    <nav class="sm-conectado__nav" aria-label="Servicios de San Marcos Conectado" data-sm-menu>
+        <?php foreach ($secciones as $destino => $etiqueta) : ?>
+            <a href="#<?php echo esc_attr($destino); ?>"><?php echo esc_html($etiqueta); ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <div class="sm-conectado__detalle" data-sm-detalle hidden>
+        <a class="sm-conectado__regreso" href="#san-marcos-conectado">Volver a los servicios</a>
+        <section class="sm-agenda__card sm-agenda__booking" id="solicitar-cita" aria-labelledby="<?php echo esc_attr($id); ?>-cita" data-sm-vista hidden
+                 data-turnos="<?php echo esc_url($rutas['turnos']); ?>" data-reservas="<?php echo esc_url($rutas['citas']); ?>">
             <div class="sm-agenda__booking-heading">
-                <h3 id="<?php echo esc_attr($id); ?>-cita">Solicita tu cita</h3>
+                <h3 id="<?php echo esc_attr($id); ?>-cita" tabindex="-1">Solicita tu cita</h3>
                 <p>Elige el servicio y un turno disponible. Secretaría te contactará para confirmar la atención.</p>
             </div>
             <form data-formulario>
@@ -59,15 +69,15 @@ $opciones = opciones_citas();
             <p class="sm-agenda__feedback" data-reserva-estado role="status" aria-atomic="true"></p>
             <div class="sm-agenda__receipt" data-constancia tabindex="-1" hidden></div>
         </section>
-        <div class="sm-conectado__lateral">
-            <section class="sm-agenda__card" id="necesidades-del-mes" aria-labelledby="<?php echo esc_attr($id); ?>-necesidades">
-                <h3 id="<?php echo esc_attr($id); ?>-necesidades">Necesidades del mes</h3>
+            <section class="sm-agenda__card" id="necesidades-del-mes" aria-labelledby="<?php echo esc_attr($id); ?>-necesidades" data-sm-vista hidden
+                     data-necesidades="<?php echo esc_url($rutas['necesidades']); ?>">
+                <h3 id="<?php echo esc_attr($id); ?>-necesidades" tabindex="-1">Necesidades del mes</h3>
                 <p class="sm-conectado__intro">Consulta los insumos solicitados por Pastoral Social. Para coordinar una entrega, comunícate con la parroquia.</p>
                 <p class="sm-agenda__feedback" data-necesidades-estado role="status"></p>
                 <div data-lista-necesidades></div>
             </section>
-            <section class="sm-agenda__card" id="difusion-qr" aria-labelledby="<?php echo esc_attr($id); ?>-difusion">
-                <h3 id="<?php echo esc_attr($id); ?>-difusion">Comparte San Marcos Conectado</h3>
+            <section class="sm-agenda__card" id="difusion-qr" aria-labelledby="<?php echo esc_attr($id); ?>-difusion" data-sm-vista data-sm-qr hidden>
+                <h3 id="<?php echo esc_attr($id); ?>-difusion" tabindex="-1">Comparte San Marcos Conectado</h3>
                 <p class="sm-conectado__intro">Genera el QR del formulario de citas o del panel y descarga un afiche o una tarjeta.</p>
                 <label>El QR abre<select data-qr-destino><option value="solicitar-cita">Formulario de citas</option><option value="necesidades-del-mes">Necesidades del mes</option></select></label>
                 <div class="sm-conectado__qr" data-qr-imagen></div>
@@ -83,6 +93,6 @@ $opciones = opciones_citas();
                     <button type="button" data-qr-pieza="tarjeta">Descargar tarjeta</button>
                 </div>
             </section>
-        </div>
+        <?php require __DIR__ . '/agenda.php'; ?>
     </div>
 </section>

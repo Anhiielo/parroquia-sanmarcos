@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Agenda Parroquial San Marcos
  * Description: Agenda Digital, citas de atención y panel de necesidades de San Marcos Conectado.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  */
@@ -11,7 +11,7 @@ namespace SanMarcos\Agenda;
 
 defined('ABSPATH') || exit;
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const DB_VERSION = '2';
 const CAPABILITY = 'gestionar_agenda_san_marcos';
 const CAP_PASTORAL = 'gestionar_necesidades_san_marcos';
