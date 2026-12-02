@@ -31,7 +31,7 @@ function api_citas($peticion) {
     $apellidos = texto($datos['apellidos'] ?? '', 50);
     $contacto = texto($datos['contacto'] ?? '', 150);
     $distrito = texto($datos['distrito'] ?? '', 80);
-    $detalle = ['distrito' => $distrito, 'consentimiento' => VERSION_CONSENTIMIENTO];
+    $detalle = ['nombres' => $nombres, 'apellidos' => $apellidos, 'distrito' => $distrito, 'consentimiento' => VERSION_CONSENTIMIENTO];
     foreach (opciones_citas() as $campo => $opciones) {
         $valor = $datos[$campo] ?? '';
         $opcional = in_array($campo, ['edad', 'primera'], true);
@@ -160,16 +160,50 @@ function citas_para_registro($desde = '') {
     ), ARRAY_A));
 }
 
-function api_sincronizacion() {
-    return leer_agenda(static function () {
+function api_sincronizacion($peticion = null) {
+    return leer_agenda(static function () use ($peticion) {
         $turnos = [];
         foreach (servicios_cita() as $tipo => $etiqueta) {
             foreach (turnos_disponibles($tipo) as $turno) {
                 $turnos[] = para_navegador($turno + ['tipo' => $tipo]);
             }
         }
-        return respuesta_publica(['servicios' => servicios_cita(), 'opciones' => opciones_citas(), 'consentimiento' => VERSION_CONSENTIMIENTO,
-            'turnos' => $turnos, 'citas' => array_map(__NAMESPACE__ . '\\para_navegador', citas_para_registro(ahora()->modify('-180 days')->format('Y-m-d H:i:s')))]);
+        $datos = ['servicios' => servicios_cita(), 'tipos_reserva' => tipos_reserva(), 'estados' => estados_reserva(),
+            'opciones' => opciones_citas(), 'consentimiento' => VERSION_CONSENTIMIENTO, 'turnos' => $turnos];
+        if (!$peticion || $peticion->get_param('solo_turnos') !== '1') {
+            $datos['citas'] = array_map(__NAMESPACE__ . '\\para_navegador', citas_para_registro(ahora()->modify('-180 days')->format('Y-m-d H:i:s')));
+        }
+        return respuesta_publica($datos);
+    });
+}
+
+function api_historial($peticion) {
+    $cursor = $peticion->get_param('antes_de');
+    $antes_de = $cursor === null ? null : filter_var($cursor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($antes_de === false) {
+        return error_agenda('cursor_invalido', 'La referencia de página no es válida.');
+    }
+
+    return leer_agenda(static function () use ($antes_de) {
+        global $wpdb;
+        $reservas = tabla('reservas');
+        $turnos = tabla('turnos');
+        $pagina = 250;
+        $filtro = $antes_de === null ? '' : $wpdb->prepare('WHERE r.id < %d', $antes_de);
+        $filas = verificar_bd($wpdb->get_results($wpdb->prepare(
+            "SELECT r.id, r.codigo, r.tipo, r.estado, r.nombre, r.contacto, r.creada, r.detalle_cita, t.inicio, t.fin, t.lugar
+             FROM $reservas r INNER JOIN $turnos t ON t.id = r.turno_id $filtro
+             ORDER BY r.id DESC LIMIT %d", $pagina + 1
+        ), ARRAY_A));
+        $siguiente = null;
+        if (count($filas) > $pagina) {
+            array_pop($filas);
+            $siguiente = (string) end($filas)['id'];
+        }
+        return respuesta_publica(['solicitudes' => array_map(static function ($fila) {
+            unset($fila['id']);
+            return para_navegador($fila);
+        }, $filas), 'siguiente' => $siguiente]);
     });
 }
 

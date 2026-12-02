@@ -22,11 +22,13 @@ function registrar_rutas() {
             'permission_callback' => '__return_true',
         ]);
     }
-    register_rest_route(REST_NAMESPACE, '/sincronizacion', [
-        'methods' => WP_REST_Server::READABLE,
-        'callback' => __NAMESPACE__ . '\\api_sincronizacion',
-        'permission_callback' => static function () { return current_user_can(CAP_SYNC); },
-    ]);
+    foreach (['/sincronizacion' => 'api_sincronizacion', '/historial' => 'api_historial'] as $ruta => $funcion) {
+        register_rest_route(REST_NAMESPACE, $ruta, [
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => __NAMESPACE__ . '\\' . $funcion,
+            'permission_callback' => static function () { return current_user_can(CAP_SYNC); },
+        ]);
+    }
 }
 
 function respuesta_publica($datos, $estado = 200) {

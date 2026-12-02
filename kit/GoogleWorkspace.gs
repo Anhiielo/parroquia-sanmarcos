@@ -12,7 +12,7 @@ const ZONA_LIMA = 'America/Lima';
 
 function configurarSanMarcos() {
   const config = configuracion();
-  const datos = consultar(config, 'sincronizacion');
+  const datos = consultar(config, 'sincronizacion?solo_turnos=1');
   const hoja = SpreadsheetApp.openById(config.SHEET_ID);
   const calendario = CalendarApp.getCalendarById(config.CALENDAR_ID);
   if (!calendario) throw new Error('No se encontró el calendario dedicado.');
@@ -37,8 +37,8 @@ function configurarSanMarcos() {
     PropertiesService.getScriptProperties().setProperty('FORM_ID', form.getId());
   }
   actualizarFormulario(form, datos);
-  actualizarRegistro(hoja, datos);
-  actualizarCalendario(calendario, datos);
+  const citas = actualizarRegistro(hoja, datos, cargarHistorial(config));
+  actualizarCalendario(calendario, { ...datos, citas });
   const triggers = ScriptApp.getProjectTriggers();
   if (!triggers.some((trigger) => trigger.getHandlerFunction() === 'registrarFormularioSanMarcos')) {
     ScriptApp.newTrigger('registrarFormularioSanMarcos').forForm(form).onFormSubmit().create();
@@ -56,12 +56,12 @@ function sincronizarSanMarcos() {
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    const datos = consultar(config, 'sincronizacion');
+    const datos = consultar(config, 'sincronizacion?solo_turnos=1');
     actualizarFormulario(FormApp.openById(config.FORM_ID), datos);
-    actualizarRegistro(SpreadsheetApp.openById(config.SHEET_ID), datos);
+    const citas = actualizarRegistro(SpreadsheetApp.openById(config.SHEET_ID), datos, cargarHistorial(config));
     const calendario = CalendarApp.getCalendarById(config.CALENDAR_ID);
     if (!calendario) throw new Error('No se encontró el calendario dedicado.');
-    actualizarCalendario(calendario, datos);
+    actualizarCalendario(calendario, { ...datos, citas });
   } finally {
     lock.releaseLock();
   }
@@ -110,7 +110,7 @@ function actualizarFormulario(form, datos) {
 
 function registrarFormularioSanMarcos(e) {
   const config = configuracion();
-  const datos = consultar(config, 'sincronizacion');
+  const datos = consultar(config, 'sincronizacion?solo_turnos=1');
   const respuestas = Object.fromEntries(e.response.getItemResponses().map((respuesta) => [respuesta.getItem().getTitle(), respuesta.getResponse()]));
   const fila = Object.fromEntries(Object.entries(TITULOS).map(([clave, titulo]) => [clave, respuestas[titulo] || '']));
   const id = e.response.getId();
@@ -154,14 +154,43 @@ function textoHoja(valor) {
   return /^\s*[=+\-@\t\r\n]/.test(texto) ? "'" + texto : texto;
 }
 
-function actualizarRegistro(libro, datos) {
-  const hoja = obtenerHoja(libro, 'Citas coordinadas');
-  const columnas = ['Código', 'Servicio', 'Estado', 'Nombre', 'Contacto', 'Inicio (Lima)', 'Fin (Lima)', 'Lugar', 'Envío (Lima)', 'Autorización'];
-  const filas = [columnas, ...datos.citas.map((cita) => {
+function cargarHistorial(config) {
+  const solicitudes = [];
+  let cursor = null;
+  do {
+    const ruta = cursor ? 'historial?antes_de=' + encodeURIComponent(cursor) : 'historial';
+    const pagina = consultar(config, ruta);
+    if (pagina.siguiente !== null && (!/^\d+$/.test(pagina.siguiente) || pagina.siguiente === cursor)) {
+      throw new Error('WordPress devolvió una referencia de historial no válida.');
+    }
+    solicitudes.push(...pagina.solicitudes);
+    cursor = pagina.siguiente;
+  } while (cursor);
+  return solicitudes;
+}
+
+function actualizarRegistro(libro, datos, solicitudes) {
+  const citas = solicitudes.filter((fila) => Object.prototype.hasOwnProperty.call(datos.servicios, fila.tipo));
+  const misas = solicitudes.filter((fila) => Object.prototype.hasOwnProperty.call(datos.tipos_reserva, fila.tipo));
+  const columnas = ['Código', 'Servicio', 'Estado', 'Nombre', 'Contacto', 'Inicio (Lima)', 'Fin (Lima)', 'Lugar', 'Envío (Lima)'];
+  const base = (fila, tipos) => [fila.codigo, tipos[fila.tipo], datos.estados[fila.estado] || fila.estado, fila.nombre, fila.contacto,
+    fila.inicio, fila.fin, fila.lugar, fila.creada];
+  const opcion = (detalle, campo) => datos.opciones[campo][detalle[campo]] || '';
+
+  escribirRegistro(libro, 'Citas coordinadas', [...columnas, 'Autorización', 'Nombres', 'Apellidos', 'Para quién', 'Rango de edad',
+    'Primera cita', 'Medio de contacto', 'Distrito'], citas.map((cita) => {
     const detalle = JSON.parse(cita.detalle_cita || '{}');
-    return [cita.codigo, datos.servicios[cita.tipo], cita.estado, cita.nombre, cita.contacto,
-      cita.inicio, cita.fin, cita.lugar, cita.creada, detalle.consentimiento || ''].map(textoHoja);
-  })];
+    return [...base(cita, datos.servicios), detalle.consentimiento || '', detalle.nombres || '', detalle.apellidos || '',
+      opcion(detalle, 'para'), opcion(detalle, 'edad'), opcion(detalle, 'primera'), opcion(detalle, 'canal'), detalle.distrito || ''];
+  }));
+  escribirRegistro(libro, 'Reservas de misa', columnas, misas.map((misa) => base(misa, datos.tipos_reserva)));
+  return citas;
+}
+
+function escribirRegistro(libro, nombre, columnas, registro) {
+  const hoja = obtenerHoja(libro, nombre);
+  const filas = [columnas, ...registro.map((fila) => fila.map(textoHoja))];
+  if (hoja.getMaxColumns() < columnas.length) hoja.insertColumnsAfter(hoja.getMaxColumns(), columnas.length - hoja.getMaxColumns());
   if (hoja.getMaxRows() < filas.length) hoja.insertRowsAfter(hoja.getMaxRows(), filas.length - hoja.getMaxRows());
   const filasPrevias = hoja.getLastRow();
   hoja.getRange(1, 1, filas.length, columnas.length).setNumberFormat('@').setValues(filas);

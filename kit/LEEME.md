@@ -7,7 +7,7 @@
 
 ## Integración con Google Forms, Sheets y Calendar
 
-`GoogleWorkspace.gs` se configura cuando el administrador dispone de un WordPress de la parroquia accesible por HTTPS y de una cuenta autorizada de Google. WordPress mantiene la disponibilidad y los estados. Apps Script registra las respuestas de un formulario adicional en Sheets, somete la solicitud a la misma validación del sitio y sincroniza la hoja de seguimiento y un calendario dedicado cada 15 minutos. El calendario usa títulos genéricos para las citas ocupadas.
+`GoogleWorkspace.gs` se configura cuando el administrador dispone de un WordPress de la parroquia accesible por HTTPS y de una cuenta autorizada de Google. WordPress mantiene la disponibilidad y los estados. Apps Script registra las respuestas de un formulario adicional en Sheets, somete la solicitud a la misma validación del sitio y sincroniza cada 15 minutos las pestañas **Citas coordinadas** y **Reservas de misa** con todas las solicitudes guardadas en WordPress. Las citas nuevas incluyen las respuestas completas. El calendario dedicado usa títulos genéricos para las citas ocupadas.
 
 1. En WordPress, activa el plugin actualizado. Con una cuenta administradora, carga el panel una vez para aplicar la actualización de datos. Crea una cuenta técnica con el rol **Integración de citas San Marcos** y genera una contraseña de aplicación para esa cuenta.
 2. Crea una hoja de cálculo privada y un calendario privado dedicado. Usa **America/Lima** como zona horaria. Comparte esas herramientas únicamente con el personal autorizado. La hoja de respuestas del formulario puede contener datos de contacto.
