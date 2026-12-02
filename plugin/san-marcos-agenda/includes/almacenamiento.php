@@ -53,6 +53,7 @@ function instalar() {
         tipo varchar(24) NOT NULL,
         nombre varchar(100) NOT NULL,
         contacto varchar(150) NOT NULL,
+        detalle_cita text NULL,
         codigo varchar(24) NOT NULL,
         solicitud char(32) NOT NULL,
         estado varchar(16) NOT NULL,
@@ -69,11 +70,18 @@ function instalar() {
             wp_die('No se pudo crear el almacenamiento de la agenda. Revisa los permisos de la base de datos.');
         }
     }
+    if (!$wpdb->get_var("SHOW COLUMNS FROM $reservas LIKE 'detalle_cita'")) {
+        wp_die('No se pudo actualizar el registro de citas. Revisa los permisos de la base de datos.');
+    }
 
     add_role('secretaria_san_marcos', 'Secretaría parroquial', ['read' => true, CAPABILITY => true]);
+    add_role('pastoral_social_san_marcos', 'Pastoral Social', ['read' => true, CAP_PASTORAL => true]);
+    add_role('integracion_san_marcos', 'Integración de citas San Marcos', ['read' => true, CAP_SYNC => true]);
     $administrador = get_role('administrator');
     if ($administrador) {
         $administrador->add_cap(CAPABILITY);
+        $administrador->add_cap(CAP_PASTORAL);
+        $administrador->add_cap(CAP_SYNC);
     }
     update_option('sm_agenda_db_version', DB_VERSION, true);
 }
@@ -95,8 +103,16 @@ function tipos_reserva() {
     return ['individual' => 'Misa individual', 'grupal' => 'Misa o actividad grupal'];
 }
 
+function servicios_cita() {
+    return ['psicologica' => 'Atención psicológica', 'juridica' => 'Orientación jurídica', 'pastoral' => 'Acompañamiento pastoral', 'familiar' => 'Orientación familiar'];
+}
+
+function tipos_solicitud() {
+    return tipos_reserva() + servicios_cita();
+}
+
 function tipos_turno() {
-    return ['ambos' => 'Individual o grupal'] + tipos_reserva();
+    return ['ambos' => 'Misa individual o grupal'] + tipos_solicitud();
 }
 
 function estados_reserva() {
@@ -182,16 +198,27 @@ function turnos_disponibles($tipo, $id = 0) {
         "SELECT t.id, t.inicio, t.fin, t.lugar
          FROM $turnos t
          WHERE t.habilitado = 1 AND t.inicio > %s AND t.inicio < %s
-           AND t.tipo IN (%s, 'ambos') AND (%d = 0 OR t.id = %d)
+           AND t.tipo IN (%s, %s) AND (%d = 0 OR t.id = %d)
            AND NOT EXISTS (SELECT 1 FROM $reservas r WHERE r.turno_activo = t.id)
            AND NOT EXISTS (SELECT 1 FROM $actividades a WHERE a.bloquea = 1 AND a.inicio < t.fin AND a.fin > t.inicio)
          ORDER BY t.inicio, t.id",
         $ahora->format('Y-m-d H:i:s'),
         $ahora->modify('+120 days')->format('Y-m-d H:i:s'),
         $tipo,
+        isset(tipos_reserva()[$tipo]) ? 'ambos' : $tipo,
         $id,
         $id
     ), ARRAY_A));
+}
+
+function turno_en_conflicto($id, $datos) {
+    global $wpdb;
+    $tabla = tabla('turnos');
+    $tipos = isset(servicios_cita()[$datos['tipo']]) ? array_fill(0, 3, $datos['tipo']) : ['individual', 'grupal', 'ambos'];
+    return verificar_bd($wpdb->get_var($wpdb->prepare(
+        "SELECT id FROM $tabla WHERE habilitado = 1 AND id <> %d AND inicio < %s AND fin > %s AND tipo IN (%s, %s, %s) LIMIT 1",
+        $id, $datos['fin'], $datos['inicio'], ...$tipos
+    )));
 }
 
 function guardar_actividad($id, $datos) {
@@ -224,16 +251,8 @@ function guardar_turno($id, $datos) {
         if ($id && verificar_bd($wpdb->get_var($wpdb->prepare("SELECT id FROM $reservas WHERE turno_id = %d LIMIT 1", $id)))) {
             return error_agenda('turno_con_historial', 'Este turno tiene historial. Para cambiar una reserva, ve a la sección Reservas.', 409);
         }
-        if ($datos['habilitado']) {
-            $cruce = verificar_bd($wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM $tabla WHERE habilitado = 1 AND id <> %d AND inicio < %s AND fin > %s LIMIT 1",
-                $id,
-                $datos['fin'],
-                $datos['inicio']
-            )));
-            if ($cruce) {
-                return error_agenda('turno_cruzado', 'Ya hay un turno habilitado en ese horario. Elige otro intervalo.', 409);
-            }
+        if ($datos['habilitado'] && turno_en_conflicto($id, $datos)) {
+            return error_agenda('turno_cruzado', 'Ya hay un turno habilitado para este servicio en ese horario. Elige otro intervalo.', 409);
         }
         return guardar_fila($tabla, $id, $datos);
     });
@@ -251,13 +270,8 @@ function habilitar_turno($id, $habilitado) {
         if (verificar_bd($wpdb->get_var($wpdb->prepare("SELECT id FROM $reservas WHERE turno_activo = %d", $id)))) {
             return error_agenda('turno_reservado', 'Gestiona la reserva antes de cambiar la disponibilidad de este turno.', 409);
         }
-        if ($habilitado && verificar_bd($wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM $turnos WHERE habilitado = 1 AND id <> %d AND inicio < %s AND fin > %s LIMIT 1",
-            $id,
-            $turno['fin'],
-            $turno['inicio']
-        )))) {
-            return error_agenda('turno_cruzado', 'Ya hay un turno habilitado en ese horario. Elige otro intervalo.', 409);
+        if ($habilitado && turno_en_conflicto($id, $turno)) {
+            return error_agenda('turno_cruzado', 'Ya hay un turno habilitado para este servicio en ese horario. Elige otro intervalo.', 409);
         }
         return guardar_fila($turnos, $id, ['habilitado' => (int) $habilitado]);
     });
@@ -288,11 +302,11 @@ function eliminar_actividad($id) {
     });
 }
 
-function registrar_reserva($datos) {
+function registrar_reserva($datos, $fecha = '') {
     global $wpdb;
     $reservas = tabla('reservas');
     $turnos = tabla('turnos');
-    return escribir_agenda(function () use ($wpdb, $reservas, $turnos, $datos) {
+    return escribir_agenda(function () use ($wpdb, $reservas, $turnos, $datos, $fecha) {
         $existente = verificar_bd($wpdb->get_row($wpdb->prepare(
             "SELECT r.*, t.inicio, t.fin, t.lugar FROM $reservas r INNER JOIN $turnos t ON t.id = r.turno_id WHERE r.solicitud = %s",
             $datos['solicitud']
@@ -305,7 +319,7 @@ function registrar_reserva($datos) {
         }
 
         $disponibles = turnos_disponibles($datos['tipo'], $datos['turno_id']);
-        if (!$disponibles) {
+        if (!$disponibles || ($fecha && substr($disponibles[0]['inicio'], 0, 10) !== $fecha)) {
             return error_agenda('turno_no_disponible', 'Ese horario ya no está disponible. Elige otro horario.', 409);
         }
         $reserva = $datos + [
@@ -351,6 +365,6 @@ function retirar_contacto($id) {
         if (!$turno || ($reserva['estado'] !== 'cancelada' && $turno['fin'] > ahora()->format('Y-m-d H:i:s'))) {
             return error_agenda('reserva_en_curso', 'Puedes retirar los datos después de que termine el turno o se cancele la reserva.');
         }
-        return guardar_fila($tabla, $id, ['nombre' => '', 'contacto' => '']);
+        return guardar_fila($tabla, $id, ['nombre' => '', 'contacto' => '', 'detalle_cita' => null]);
     });
 }

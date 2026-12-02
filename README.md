@@ -4,11 +4,13 @@ Proyecto de Gestión de Proyectos de la Universidad de Lima. Incluye la base vis
 
 ## Base de referencia
 
-`base-httrack/www.psanmarcos.com/index.html` es la portada de la copia parroquial con el acceso **Abrir Agenda Digital**. La galería y la sección **Calendario y reservas** están en `base-httrack/www.psanmarcos.com/agenda-digital/index.html`.
+`base-httrack/www.psanmarcos.com/index.html` es la portada de la copia parroquial con el acceso **Abrir Agenda Digital**. En `base-httrack/www.psanmarcos.com/agenda-digital/index.html`, debajo de la galería, están **San Marcos Conectado** y **Calendario y reservas**.
 
 La captura contiene el HTML, los estilos, los scripts y los recursos visuales de referencia de WordPress, Astra y Elementor. Se excluyeron los archivos internos de HTTrack, las copias de la API, los datos directos de contacto y de pago, y las imágenes que podían identificar personas. Se conservaron el contenido institucional y recursos como el logo y las fotos del templo.
 
 Para recorrer la portada y probar el calendario y las reservas con datos de muestra, consulta la [vista local integrada](demo/README.md), que conecta esta copia con un WordPress local para guardar las solicitudes.
+
+San Marcos Conectado incorpora las citas de atención, el panel mensual de Pastoral Social y el generador de QR, afiches y tarjetas. El [kit de transferencia](kit/LEEME.md) incluye las plantillas y la integración con Google Workspace.
 
 ## Agenda Digital
 

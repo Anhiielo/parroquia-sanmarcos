@@ -4,7 +4,7 @@ namespace SanMarcos\Agenda;
 
 defined('ABSPATH') || exit;
 ?>
-<section class="sm-agenda" aria-labelledby="<?php echo esc_attr($id); ?>-titulo"
+<section class="sm-agenda" id="calendario-y-reservas" aria-labelledby="<?php echo esc_attr($id); ?>-titulo"
          data-actividades="<?php echo esc_url($rutas['actividades']); ?>"
          data-turnos="<?php echo esc_url($rutas['turnos']); ?>"
          data-reservas="<?php echo esc_url($rutas['reservas']); ?>">

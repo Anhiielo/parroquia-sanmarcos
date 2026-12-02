@@ -221,7 +221,7 @@
       const bookingType = type.value;
       slots = [];
       retry.hidden = true;
-      setOptions(date, bookingType ? 'Buscando fechas…' : 'Selecciona el tipo primero');
+      setOptions(date, bookingType ? 'Buscando fechas…' : (root.hasAttribute('data-conectado') ? 'Selecciona el servicio primero' : 'Selecciona el tipo primero'));
       showTimes();
       if (!keepStatus) status.textContent = '';
       if (!bookingType) return;
@@ -286,5 +286,154 @@
     showCalendar(root);
     showBooking(root);
     root.querySelector('[data-panel]').hidden = false;
+  }
+
+  for (const root of document.querySelectorAll('[data-conectado]')) {
+    showBooking(root);
+    showNeeds(root);
+    showQr(root);
+  }
+
+  async function showNeeds(root) {
+    const status = root.querySelector('[data-necesidades-estado]');
+    const list = root.querySelector('[data-lista-necesidades]');
+    status.textContent = 'Cargando la lista de Pastoral Social…';
+    try {
+      const panel = await request(root.dataset.necesidades);
+      if (!panel.publicado || !Array.isArray(panel.items) || !panel.items.length) {
+        status.textContent = 'Pastoral Social todavía no ha publicado la lista de este mes.';
+        return;
+      }
+      const month = monthFormat.format(asDate(`${panel.mes}-01`));
+      status.textContent = `${month}${panel.actualizado ? ` · Actualizado el ${shortDate(panel.actualizado)}` : ''}`;
+      const groups = { alimentos: 'Alimentos no perecibles', utiles: 'Útiles escolares y de escritorio' };
+      for (const [category, label] of Object.entries(groups)) {
+        const items = panel.items.filter((item) => item.categoria === category);
+        if (!items.length) continue;
+        list.append(newNode('h4', '', label));
+        const group = newNode('ul', 'sm-conectado__items');
+        for (const item of items) {
+          const row = newNode('li');
+          row.append(newNode('strong', '', item.nombre), newNode('span', 'sm-conectado__cantidad', item.cantidad));
+          if (item.detalle) row.append(newNode('small', '', item.detalle));
+          group.append(row);
+        }
+        list.append(group);
+      }
+      if (panel.nota) list.append(newNode('p', 'sm-conectado__nota', panel.nota));
+    } catch {
+      status.textContent = 'No se pudo cargar el panel. Recarga la página para intentarlo de nuevo.';
+    }
+  }
+
+  function shortDate(value) {
+    return value.split('-').reverse().join('/');
+  }
+
+  function svgNode(tag, attributes, content) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    if (content) node.textContent = content;
+    return node;
+  }
+
+  function qrGraphic(code) {
+    const count = code.getModuleCount();
+    const size = count + 8;
+    let path = '';
+    for (let row = 0; row < count; row++) {
+      for (let col = 0; col < count; col++) {
+        if (code.isDark(row, col)) path += `M${col + 4} ${row + 4}h1v1h-1z`;
+      }
+    }
+    const qr = svgNode('svg', { viewBox: `0 0 ${size} ${size}`, role: 'img', 'aria-label': 'Código QR del enlace seleccionado', 'shape-rendering': 'crispEdges' });
+    qr.append(svgNode('rect', { width: size, height: size, fill: '#fff' }), svgNode('path', { d: path, fill: '#07182b' }));
+    return qr;
+  }
+
+  function showQr(root) {
+    const destination = root.querySelector('[data-qr-destino]');
+    const urlField = root.querySelector('[data-qr-url]');
+    const title = root.querySelector('[data-qr-titulo]');
+    const display = root.querySelector('[data-qr-imagen]');
+    const status = root.querySelector('[data-qr-estado]');
+    const link = root.querySelector('[data-qr-enlace]');
+    const buttons = [...root.querySelectorAll('[data-qr-pieza]')];
+    const titles = { 'solicitar-cita': 'Solicita tu cita', 'necesidades-del-mes': 'Necesidades del mes' };
+    let code;
+
+    function resetDestination() {
+      const page = new URL(window.location.href);
+      page.search = '';
+      page.hash = destination.value;
+      urlField.value = page.href;
+      title.value = titles[destination.value];
+      refresh();
+    }
+
+    function refresh() {
+      try {
+        const url = new URL(urlField.value);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > 350) throw new Error('Enlace inválido');
+        code = window.qrcode(0, 'M');
+        code.addData(url.href);
+        code.make();
+        display.replaceChildren(qrGraphic(code));
+        link.href = url.href;
+        const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+        status.textContent = local ? 'QR de simulación. Para imprimirlo para el público, ingresa el enlace web de la parroquia.' : 'El QR abre el enlace indicado. Pruébalo con un celular antes de imprimir.';
+        link.hidden = false;
+      } catch {
+        code = null;
+        display.replaceChildren();
+        link.hidden = true;
+        status.textContent = 'Ingresa un enlace web válido para generar el código QR.';
+      }
+      for (const button of buttons) button.disabled = !code;
+    }
+
+    function download(piece) {
+      if (!code) return;
+      const card = piece === 'tarjeta';
+      const [width, height] = card ? [640, 405] : [794, 1123];
+      const doc = svgNode('svg', { width, height, viewBox: `0 0 ${width} ${height}` });
+      const text = (value, x, y, size, color, weight = 400, anchor = 'start') => svgNode('text', { x, y, fill: color, 'font-family': 'Arial, sans-serif', 'font-size': size, 'font-weight': weight, 'text-anchor': anchor }, value);
+      const caption = title.value.trim() || titles[destination.value];
+      doc.append(svgNode('rect', { width, height, fill: '#f6f9fc' }), svgNode('rect', { width, height: card ? 98 : 184, fill: '#15375e' }), svgNode('rect', { y: card ? 98 : 184, width, height: 8, fill: '#e5c24d' }));
+      doc.append(text('PARROQUIA SAN MARCOS', width / 2, card ? 38 : 72, card ? 19 : 32, '#fff', 700, 'middle'));
+      doc.append(text('San Marcos Conectado', width / 2, card ? 70 : 126, card ? 16 : 25, '#dbe8f2', 400, 'middle'));
+      const qr = qrGraphic(code);
+      const qrSize = card ? 214 : 386;
+      qr.setAttribute('width', qrSize);
+      qr.setAttribute('height', qrSize);
+      qr.setAttribute('x', card ? 380 : (width - qrSize) / 2);
+      qr.setAttribute('y', card ? 138 : 423);
+      doc.append(qr);
+      const lines = caption.match(card ? /.{1,24}(?:\s|$)|.{1,24}/gu : /.{1,30}(?:\s|$)|.{1,30}/gu) || [caption];
+      lines.slice(0, 3).forEach((line, i) => {
+        const label = text(line.trim(), card ? 36 : width / 2, (card ? 173 : 294) + i * (card ? 35 : 48), card ? 26 : 44, '#15375e', 700, card ? 'start' : 'middle');
+        if (line.trim().length > (card ? 19 : 24)) {
+          label.setAttribute('textLength', card ? 320 : 650);
+          label.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        }
+        doc.append(label);
+      });
+      doc.append(text('Escanea el código QR', card ? 36 : width / 2, card ? 307 : 897, card ? 20 : 30, '#1b487b', 700, card ? 'start' : 'middle'));
+      doc.append(text('San Juan de Lurigancho · Lima', card ? 36 : width / 2, card ? 344 : 958, card ? 15 : 22, '#405a75', 400, card ? 'start' : 'middle'));
+      const blob = new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml;charset=utf-8' });
+      const asset = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = asset;
+      anchor.download = `${piece}-san-marcos.svg`;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(asset), 1000);
+    }
+
+    destination.addEventListener('change', resetDestination);
+    urlField.addEventListener('change', refresh);
+    for (const button of buttons) button.addEventListener('click', () => download(button.dataset.qrPieza));
+    resetDestination();
   }
 })();

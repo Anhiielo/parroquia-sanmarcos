@@ -11,6 +11,7 @@ const ADMIN_PAGE_SIZE = 20;
 
 function registrar_menu() {
     add_menu_page('Agenda parroquial', 'Agenda parroquial', CAPABILITY, ADMIN_SLUG, __NAMESPACE__ . '\\mostrar_administracion', 'dashicons-calendar-alt', 28);
+    add_menu_page('Necesidades del mes', 'Necesidades del mes', CAP_PASTORAL, 'san-marcos-necesidades', __NAMESPACE__ . '\\mostrar_necesidades_admin', 'dashicons-heart', 29);
 }
 
 function enlace_admin($vista, $extras = []) {
@@ -240,9 +241,22 @@ function lista_administracion($vista) {
                     <?php elseif ($vista === 'turnos') : ?>
                         <strong><?php echo esc_html(tipos_turno()[$fila['tipo']] ?? ''); ?></strong>
                     <?php else : ?>
-                        <strong><?php echo esc_html($fila['codigo']); ?></strong> · <?php echo esc_html(tipos_reserva()[$fila['tipo']] ?? ''); ?><br>
+                        <strong><?php echo esc_html($fila['codigo']); ?></strong> · <?php echo esc_html(tipos_solicitud()[$fila['tipo']] ?? ''); ?><br>
                         <?php if ($fila['contacto']) : ?>
                             <?php echo esc_html($fila['nombre']); ?><br><?php echo esc_html($fila['contacto']); ?>
+                            <?php if (!empty($fila['detalle_cita'])) :
+                                $detalle = json_decode($fila['detalle_cita'], true) ?: [];
+                                $campos = ['para' => 'Solicitada para', 'edad' => 'Rango de edad', 'primera' => 'Primera cita', 'canal' => 'Medio de contacto'];
+                                ?>
+                                <details><summary>Datos de la cita</summary><ul>
+                                <?php foreach (opciones_citas() as $campo => $opciones) :
+                                    $valor = $opciones[$detalle[$campo] ?? ''] ?? '';
+                                    if ($valor) printf('<li>%s: %s</li>', esc_html($campos[$campo]), esc_html($valor));
+                                endforeach; ?>
+                                <?php if (!empty($detalle['distrito'])) printf('<li>Distrito: %s</li>', esc_html($detalle['distrito'])); ?>
+                                <?php if (!empty($detalle['consentimiento'])) printf('<li>Autorización registrada al recibir la solicitud (%s).</li>', esc_html($detalle['consentimiento'])); ?>
+                                </ul></details>
+                            <?php endif; ?>
                         <?php else : ?>
                             Datos de contacto retirados.
                         <?php endif; ?>
@@ -321,6 +335,9 @@ function mostrar_administracion() {
         printf('<a href="%s" class="nav-tab%s"%s>%s</a>', esc_url(enlace_admin($clave)), $clave === $vista ? ' nav-tab-active' : '', $clave === $vista ? ' aria-current="page"' : '', esc_html($etiqueta));
     }
     echo '</nav><p>Horarios de Lima, Perú.</p>';
+    if ($vista === 'reservas') {
+        printf('<p><a class="button" href="%s">Descargar citas para Google Sheets (CSV)</a></p>', esc_url(wp_nonce_url(admin_url('admin-post.php?action=sanmarcos_citas_csv'), 'sanmarcos_citas_csv')));
+    }
     try {
         if ($vista !== 'reservas') {
             formulario_intervalo($vista, absint(campo_original($_GET, 'editar')));

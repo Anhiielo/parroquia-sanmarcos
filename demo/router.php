@@ -56,7 +56,7 @@ if ($path === '/') {
     exit;
 }
 
-if (preg_match('~^' . API . '(actividades|turnos|reservas)$~D', $path, $ruta_api)) {
+if (preg_match('~^' . API . '(actividades|turnos|reservas|citas|necesidades)$~D', $path, $ruta_api)) {
     require_once ruta_wordpress();
     verificar_wordpress();
     $GLOBALS['wp']->query_vars['rest_route'] = '/' . \SanMarcos\Agenda\REST_NAMESPACE . '/' . $ruta_api[1];
